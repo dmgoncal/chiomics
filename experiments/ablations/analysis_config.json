@@ -1,0 +1,38 @@
+{
+  "protocol_version": "r1_ablation_v2",
+  "partition_seeds": [
+    501,
+    502,
+    503,
+    504,
+    505
+  ],
+  "model_seed": 42,
+  "n_folds": 5,
+  "cohorts": [
+    "brca",
+    "ucec",
+    "stad",
+    "sarc"
+  ],
+  "analysis_unit": "partition_mean_over_folds",
+  "primary_metric": "probe_macro_f1",
+  "secondary_metrics": [
+    "head_macro_f1",
+    "val_recon",
+    "kl_frac_active_mean"
+  ],
+  "reference_arm": "per contrast, see protocol.CONTRASTS (ladder: previous step; collapse: C0, with L2 vs C0 as the adopted fix; others: BASE)",
+  "alpha": 0.05,
+  "equivalence_margin": 0.02,
+  "holm_family": "within cohort x metric x contrast family (ladder, collapse, knockout, knockin, architecture)",
+  "unimodal_summary": "L0/L1 are summarised per assay; 'best single assay' is chosen by mean test probe macro-F1 over partitions (optimistic for the unimodal side, so L2-vs-best-single is a conservative test of fusion).",
+  "verdicts": {
+    "helps": "holm_adjusted_two_sided_p < alpha AND mean_delta > 0",
+    "hurts": "holm_adjusted_two_sided_p < alpha AND mean_delta < 0",
+    "equivalent": "TOST both one-sided p < alpha at +/- margin",
+    "inconclusive": "otherwise"
+  },
+  "notes": "Fixed before the full run.",
+  "effect_sign": "effect = sign * (arm - reference); knock-outs use sign -1 so a positive effect always means the mechanism helps"
+}

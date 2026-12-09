@@ -1,0 +1,289 @@
+{
+  "protocol": "glyco_ch8",
+  "note": "Pre-registered settings for the Chapter 8 glyco experiments.",
+  "shared": {
+    "cohort": "pdac",
+    "tissue": "tumor",
+    "context_modalities": [
+      "rnaseq_tumor",
+      "protein_tumor",
+      "phosphoproteomics_tumor",
+      "scnv"
+    ],
+    "partition_seeds": [
+      601,
+      602,
+      603,
+      604,
+      605
+    ],
+    "n_folds": 5,
+    "split_strata": "os_event"
+  },
+  "e0": {
+    "glycopeptide_min_coverage": 0.25,
+    "site_min_forms": 2,
+    "trait_global_min_obs": 20,
+    "trait_gene_min_obs": 2,
+    "outlier_row_abs_median": 5.0
+  },
+  "e1": {
+    "target_min_coverage": 0.5,
+    "glyco_site_min_coverage": 0.8,
+    "residualizer_min_pairs": 15,
+    "context_feature_max_missing": 0.5,
+    "context_top_var_features": 5000,
+    "n_pcs_per_modality": 10,
+    "ridge_alphas": [
+      0.01,
+      0.03,
+      0.1,
+      0.3,
+      1,
+      3,
+      10,
+      30,
+      100,
+      300,
+      1000,
+      3000,
+      10000
+    ],
+    "predictable_r2": 0.1,
+    "null_quantile": 0.95,
+    "n_null_permutations": 1
+  },
+  "e2": {
+    "note": "Augmentation + attribution. Gate and candidate rule fixed before the full run.",
+    "context_representation": [
+      "pca"
+    ],
+    "primary_endpoint": "os",
+    "secondary_endpoints": [
+      "pN_positive",
+      "lvi_present"
+    ],
+    "primary_glyco": "G-trait",
+    "glyco_representations": [
+      "G-trait",
+      "G-trait-gene",
+      "G-site",
+      "G-resid",
+      "G-raw"
+    ],
+    "highdim_glyco_pcs": 10,
+    "protein_control_pcs_beyond_context": 7,
+    "clinical_covariates": [
+      "age",
+      "stage_III_IV"
+    ],
+    "clinical_covariates_by_endpoint": {
+      "pN_positive": [
+        "age"
+      ]
+    },
+    "clinical_covariates_by_endpoint_note": "Stage is defined by nodal status in this cohort (every stage III-IV patient is pN+), so the pN_positive clinical model uses age only.",
+    "cox_lambdas": [
+      0.001,
+      0.003,
+      0.01,
+      0.03,
+      0.1,
+      0.3,
+      1.0,
+      3.0,
+      10.0,
+      30.0,
+      100.0
+    ],
+    "logistic_Cs": [
+      0.001,
+      0.003,
+      0.01,
+      0.03,
+      0.1,
+      0.3,
+      1.0,
+      3.0
+    ],
+    "inner_folds": 3,
+    "gate": {
+      "metric": "fold-level Harrell's C (OS), paired across arms; pooled out-of-fold C per repeat reported as secondary",
+      "contrast": "Z+G-trait minus Z",
+      "min_delta": 0.03,
+      "ci": "Nadeau-Bengio corrected 95% CI over the 25 fold-level paired differences, lower bound > 0",
+      "controls": "Z+G-trait must also beat Z+P (7 extra protein PCs) and Z+G-trait-permuted by a positive mean difference"
+    },
+    "attribution": {
+      "endpoint": "os",
+      "representations": [
+        "G-trait",
+        "G-trait-gene",
+        "G-site",
+        "G-resid"
+      ],
+      "model": "ridge Cox on [Z, G] jointly (standardised); lambda by inner CVPL on the real outcome per training fold; |beta_G| as attribution (exact for a linear risk score)",
+      "top_k": 20,
+      "n_null_permutations": 20,
+      "null_quantile": 0.99,
+      "min_selection_frequency": 0.8,
+      "univariate": "Cox score test per feature on all patients with offset = Z-only ridge-Cox risk score; BH FDR",
+      "max_fdr": 0.1,
+      "candidate_rule": "selection frequency >= min_selection_frequency AND above the null quantile of permuted-outcome frequencies AND univariate q < max_fdr"
+    }
+  },
+  "e3": {
+    "note": "Tumour-vs-normal screen for cell-surface glyco candidates. Rules fixed before the first run; only the presence of genes and sample counts were checked beforehand.",
+    "glycopeptide_min_coverage": 0.25,
+    "min_pairs": 20,
+    "representations": [
+      "G-raw",
+      "G-stoich",
+      "G-site",
+      "G-trait-gene",
+      "G-trait"
+    ],
+    "representation_notes": {
+      "G-raw": "gene-level glyco; tumour-up means the glycoprotein's glycopeptides go up",
+      "G-stoich": "G-raw minus per-sample median-centred parent protein; paired delta = dG - dP (log2), glycosylation per unit protein",
+      "G-site": "within-site-centred glycoform; paired delta = composition shift at a site, independent of protein level",
+      "G-trait-gene": "per-(gene, glycan class) mean of G-site",
+      "G-trait": "global glycan-class scores (descriptive, 7 tests)"
+    },
+    "test": "Wilcoxon signed-rank on paired tumour-normal deltas; BH FDR within representation",
+    "max_fdr": 0.05,
+    "min_median_log2fc": 0.585,
+    "min_frac_tumor_up": 0.75,
+    "glyco_specific_representations": [
+      "G-stoich",
+      "G-site",
+      "G-trait-gene"
+    ],
+    "stroma": {
+      "rna_stromal_genes": [
+        "COL1A1",
+        "COL1A2",
+        "COL3A1",
+        "FAP",
+        "PDGFRB",
+        "DCN",
+        "LUM",
+        "POSTN"
+      ],
+      "score": "mean of per-gene z-scored RNA over the 140 tumours; checked against pathology Stromal_fraction",
+      "tracking_rho": 0.4
+    },
+    "surface_annotation": {
+      "source": "UniProtKB reviewed human entries, Subcellular location [CC]",
+      "path": "annotations/uniprot_human_subcellular.tsv",
+      "surface_terms": [
+        "cell membrane",
+        "cell surface"
+      ],
+      "secreted_terms": [
+        "secreted"
+      ]
+    },
+    "tiers": {
+      "tier1": "surface-annotated AND a tumour-up hit in a glyco-specific representation (G-stoich, G-site or G-trait-gene) AND not stroma-tracking",
+      "tier2": "surface-annotated AND a tumour-up hit in G-raw only (change follows the protein) AND not stroma-tracking",
+      "stroma": "tier1/tier2 genes whose hit tracks the RNA stromal score (rho >= tracking_rho) are listed apart",
+      "tumor_up_hit": "q < max_fdr AND median delta >= min_median_log2fc AND fraction of pairs with delta > 0 >= min_frac_tumor_up"
+    },
+    "positive_controls": {
+      "genes": [
+        "MSLN",
+        "CEACAM5",
+        "CEACAM6",
+        "MUC16",
+        "TACSTD2",
+        "CD276",
+        "MUC5AC",
+        "ITGB6"
+      ],
+      "rationale": "established PDAC tumour-associated antigens / targets; sanity check of the paired comparison, not part of the candidate rule",
+      "check": "G-raw median delta > 0 and q < max_fdr",
+      "pass_fraction": 0.75
+    },
+    "replication": "annotation only: one-sided Mann-Whitney (tumour > normal) of the 73 tumours without a paired normal against the 75 normals (tumour side independent of discovery); replicated if p < 0.05",
+    "detection_specific": {
+      "note": "secondary: glycopeptides seen in tumours but rarely in normals (presence, not level); exact McNemar on paired presence, BH FDR",
+      "min_tumor_detect": 0.5,
+      "max_normal_detect": 0.2,
+      "max_fdr": 0.05
+    }
+  },
+  "e4": {
+    "note": "Frozen pan-CPTAC XVAE as context. Rules and predictions fixed before training.",
+    "backbone": {
+      "cohorts": [
+        "brca",
+        "ccrcc",
+        "coad",
+        "gbm",
+        "hnscc",
+        "lscc",
+        "luad",
+        "ov",
+        "ucec"
+      ],
+      "held_out": "pdac",
+      "modalities": [
+        "rnaseq",
+        "protein",
+        "phosphoproteomics",
+        "scnv"
+      ],
+      "tissue": "tumor",
+      "harmonization": "per cohort and modality: subtract the per-feature cohort mean, divide by the pooled SD of the centred cohort-modality matrix. PDAC uses the same transform with statistics from each E1/E2 training fold only.",
+      "split": "framework split_mode=loco with loco_cohort=pdac: train/val on the 9 cohorts only; PDAC never enters training, validation or preprocessing fits",
+      "cv_val_ratio": 0.25,
+      "recipe": "ablation base recipe (experiments/ablations/frozen_config.json) with the overrides below",
+      "overrides": {
+        "classification": false,
+        "missing_values": true,
+        "max_features_per_omic": 5000,
+        "serialize": true,
+        "run_post_eval": false,
+        "evaluate_head": false,
+        "evaluate_probes": false
+      },
+      "stratify_on": "cohort (only for the internal train/val split; no label enters the loss)",
+      "model_seed": 42,
+      "device": "cpu (the R1 full run occupies the GPU)"
+    },
+    "representation": {
+      "z": "fused posterior mean in eval mode (no noise, no dropout)",
+      "primary_context": "xvae: 40 fold-safe PCs of z, standardised (dimension-matched to E1/E2's 40-column PCA context)",
+      "secondary_context": "xvae_full: full z, standardised on the training fold"
+    },
+    "reconstruction": {
+      "targets": [
+        "G-raw",
+        "G-resid",
+        "G-site",
+        "G-trait-gene",
+        "G-trait"
+      ],
+      "variants": {
+        "ctx_all": "E1 PCA context, recomputed on the same splits (paired reference)",
+        "xvae": "ridge (exact LOO alpha, E1 grid) on the primary context",
+        "xvae_full": "ridge on the full latent",
+        "xvae_mlp": "the glyco arm: one multi-output MLP decoder per target block on the primary context (hidden 128, tanh, adam, early stopping); L2 alpha from {0.1, 1, 10} by inner 3-fold CV on the training fold; training targets mean-imputed and standardised, scored on observed test cells only",
+        "xvae_perm": "xvae with training targets permuted (null)"
+      },
+      "rule": "helps reconstruction iff median per-feature R² (xvae) − median (ctx_all) ≥ 0.05 for G-raw or for G-site"
+    },
+    "augmentation": {
+      "context": "Z = xvae; every E2 arm, head, endpoint and the E2 gate unchanged",
+      "extra_contrast": "Z_xvae − Z_pca on OS, paired across the 25 folds, Nadeau-Bengio CI (descriptive)",
+      "attribution": "not rerun"
+    },
+    "predictions": {
+      "G-raw": "xvae median R² within ±0.05 of ctx_all (≈ 0.3, driven by protein)",
+      "G-site": "xvae median R² ≈ 0 (below 0.05)",
+      "gate": "FAIL",
+      "context": "Z_xvae OS C-index no more than 0.03 above Z_pca"
+    }
+  }
+}

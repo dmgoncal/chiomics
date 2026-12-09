@@ -1,0 +1,31 @@
+{
+  "name": "synth_generator",
+  "generator_version": "v2_task_separated",
+  "n_features_probe": 32,
+  "n_features_full": 1500,
+  "n_classes": 3,
+  "synergy_leakage": 0.0,
+  "synergy_label_mode": "modular_sum",
+  "mixed_weights": [
+    0.45,
+    0.35,
+    0.25
+  ],
+  "normalize_projections": true,
+  "normalize_class_geometry": true,
+  "class_imbalance": null,
+  "class_imbalance_policy": "unsupported_for_synergistic",
+  "signal_scale_by_regime": {
+    "redundant": 1.0,
+    "unique": 1.0,
+    "synergistic": 3.0,
+    "mixed": 1.2
+  },
+  "noise_scale_by_regime": {
+    "redundant": 0.5,
+    "unique": 0.5,
+    "synergistic": 0.25,
+    "mixed": 0.45
+  },
+  "notes": "Synthetic generator of the benchmark. n_features_probe is used by the smoke tier only. Seeds 101-105, 201-208 and 3000-3023 were used to calibrate and validate the generator and are never world seeds."
+}

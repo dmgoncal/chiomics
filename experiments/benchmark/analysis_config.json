@@ -1,0 +1,106 @@
+{
+  "protocol_version": "p1_v4",
+  "alpha": 0.05,
+  "equivalence_margin": 0.02,
+  "equivalence_metric": "macro_f1",
+  "reference_operator": "concat",
+  "generic_nonlinear_operator": "concat_mlp",
+  "primary_metric": "macro_f1 (head, test set)",
+  "variance_model": {
+    "synthetic": "paired t over independent worlds (n = 20), paired within world",
+    "real": "Bouckaert-Frank corrected repeated-CV t on the 25 (partition, fold) deltas, df = 24",
+    "real_test_train_ratio": 0.3333333333333333,
+    "real_test_train_ratio_definition": "n_test / n_fitted = 0.2 / (0.8 * 0.75)",
+    "real_test_train_ratio_sensitivity": 0.25
+  },
+  "multiplicity": {
+    "method": "Holm within each predefined family",
+    "families_fixed_by_design": true,
+    "missing_member_rule": "a member without a result enters Holm with p = 1 and is reported not_run; family size never shrinks",
+    "tost_adjustment": "TOST p-values Holm-adjusted within the same family, separately from the two-sided p-values",
+    "reported_columns": [
+      "family",
+      "family_size",
+      "family_n_run",
+      "family_complete",
+      "p_holm",
+      "p_tost_holm"
+    ]
+  },
+  "families": {
+    "E1": {
+      "role": "primary",
+      "members": "7 non-reference operators",
+      "per": "block x regime",
+      "equivalence": false,
+      "aggregation": "per world: mean of I_F over N in {100, 500, 1000} x rho in {0, 0.5}; a world enters only when all six cells are present"
+    },
+    "E2": {
+      "role": "primary",
+      "members": "lowrank_bilinear, affine_product_rms, modality_mlp_softattn, self_attn, transformer_shared_cls x N in {100, 500, 1000}",
+      "condition": "synergistic, rho 0.5, linear head",
+      "equivalence": true
+    },
+    "E3": {
+      "role": "primary",
+      "members": "regimes {synergistic, mixed} x N in {100, 500, 1000}",
+      "per": "metric (head macro-F1, head log-loss, linear probe F1, MLP probe F1)",
+      "condition": "rho 0.5",
+      "equivalence": "head macro-F1 only"
+    },
+    "E4": {
+      "role": "secondary",
+      "members": "one contrast per cohort and one pooled (each a family of one)",
+      "equivalence": "pooled only"
+    },
+    "E5": {
+      "role": "secondary",
+      "members": "7 non-reference operators per (arm set, cohort) and pooled; R-sup: 3 operators",
+      "arm_sets": [
+        "R-main",
+        "R-mech full",
+        "R-mech excl",
+        "R-sup"
+      ],
+      "equivalence": "pooled only"
+    },
+    "floors": {
+      "role": "secondary",
+      "inference": "estimate and 95% CI only, no verdict"
+    },
+    "E3_real": {
+      "role": "secondary",
+      "inference": "estimate and 95% CI only, no verdict"
+    }
+  },
+  "verdicts": [
+    "superior",
+    "inferior",
+    "equivalent",
+    "different_within_delta",
+    "inconclusive",
+    "not_run"
+  ],
+  "cohorts": {
+    "ranked": [
+      "brca",
+      "ucec",
+      "stad",
+      "sarc"
+    ],
+    "label_source_excluded": [
+      "brca",
+      "ucec",
+      "stad"
+    ],
+    "ceiling_control": [
+      "lgg"
+    ]
+  },
+  "descriptive_only": {
+    "factor_decoding": "decode_factors.py, main block; mean over worlds with 95% t-interval; supplementary",
+    "umap": "umaps.py; world 901, rho 0.5, N 1000, model seed 42; real partition 701 fold 0, linear head; supplementary",
+    "clustering": "test_ari, test_nmi, test_silhouette"
+  },
+  "locked": "delta, families, estimands and verdict rules are not revised after confirmatory results"
+}
